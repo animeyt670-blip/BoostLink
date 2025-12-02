@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Influencer Rate Card Submission</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom styles for a clean, modern form appearance */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f4f7f9;
+        }
+        .form-container {
+            max-width: 500px;
+            margin: 2rem auto;
+            padding: 2rem;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 0 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        input[type="text"], input[type="tel"], input[type="number"], select {
+            border: 1px solid #e2e8f0;
+            padding: 10px 12px;
+            border-radius: 8px;
+            transition: all 0.2s;
+        }
+        input:focus, select:focus {
+            border-color: #3b82f6;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.3);
+        }
+        /* Custom message box styling */
+        .message-box {
+            position: fixed;
+            top: 1rem;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 1rem 1.5rem;
+            border-radius: 8px;
+            z-index: 1000;
+            opacity: 0;
+            transition: opacity 0.5s, transform 0.5s;
+        }
+        .message-box.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Notification/Message Box -->
+    <div id="messageBox" class="message-box"></div>
+    
+    <div class="form-container">
+        <h1 class="text-3xl font-extrabold text-gray-900 mb-2 text-center">Creator Partnership Form</h1>
+        <p class="text-gray-500 mb-6 text-center">Provide your current details and minimum rate card information.</p>
+
+        <form id="influencerForm" class="space-y-4">
+            
+            <!-- Channel/Page Name -->
+            <div>
+                <label for="channelName" class="block text-sm font-medium text-gray-700 mb-1">
+                    Channel / Page Name <span class="text-red-500">*</span>
+                </label>
+                <input type="text" id="channelName" required placeholder="e.g., @TheDigitalCreator" class="w-full">
+            </div>
+
+            <!-- Platform Selector -->
+            <div>
+                <label for="platform" class="block text-sm font-medium text-gray-700 mb-1">
+                    Primary Platform <span class="text-red-500">*</span>
+                </label>
+                <select id="platform" required class="w-full">
+                    <option value="">Select Platform</option>
+                    <option value="Instagram">Instagram</option>
+                    <option value="TikTok">TikTok</option>
+                    <option value="YouTube">YouTube</option>
+                    <option value="Twitch">Twitch</option>
+                    <option value="X">X (Twitter)</option>
+                    <option value="Blog">Blog / Website</option>
+                    <option value="Other">Other</option>
+                </select>
+            </div>
+
+            <!-- Total Followers/Subscribers -->
+            <div>
+                <label for="followers" class="block text-sm font-medium text-gray-700 mb-1">
+                    Total Followers / Subscribers <span class="text-red-500">*</span>
+                </label>
+                <input type="number" id="followers" required min="1000" placeholder="e.g., 50000" class="w-full">
+                <p class="mt-1 text-xs text-gray-400">Estimate your highest follower count across all platforms.</p>
+            </div>
+            
+            <!-- Country Selector (NEW FIELD) -->
+            <div>
+                <label for="country" class="block text-sm font-medium text-gray-700 mb-1">
+                    Country of Residence <span class="text-red-500">*</span>
+                </label>
+                <select id="country" required class="w-full">
+                    <option value="USA">United States (USD)</option>
+                    <option value="Eurozone">Eurozone (EUR)</option>
+                    <option value="UK">United Kingdom (GBP)</option>
+                    <option value="Canada">Canada (CAD)</option>
+                    <option value="Australia">Australia (AUD)</option>
+                    <option value="Japan">Japan (JPY)</option>
+                    <option value="India">India (INR)</option>
+                    <option value="Other">Other</option>
+                </select>
+            </div>
+
+            <!-- Minimum Charges (DYNAMIC CURRENCY) -->
+            <div>
+                <label for="minCharges" class="block text-sm font-medium text-gray-700 mb-1">
+                    Minimum Rate (for a single post/video) <span class="text-red-500">*</span>
+                </label>
+                <div class="relative">
+                    <span id="currencySymbol" class="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-500">$</span>
+                    <input type="number" id="minCharges" required min="0" placeholder="e.g., 500" class="w-full pl-7">
+                </div>
+                <p class="mt-1 text-xs text-gray-400"><span id="currencyNote">Provide your starting fee in US Dollars (USD).</span></p>
+            </div>
+            
+            <!-- Phone Number (Optional but recommended) -->
+            <div>
+                <label for="phoneNumber" class="block text-sm font-medium text-gray-700 mb-1">
+                    Phone Number (for quick contact)
+                </label>
+                <input type="tel" id="phoneNumber" placeholder="e.g., +1 (555) 123-4567" class="w-full">
+            </div>
+
+            <!-- Submission Button -->
+            <button type="submit" id="submitButton" class="w-full flex justify-center py-2 px-4 border border-transparent rounded-lg shadow-sm text-lg font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition duration-150 ease-in-out mt-6">
+                Submit Lead
+            </button>
+        </form>
+    </div>
+
+    <!-- Firebase SDKs -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Set log level to Debug for development visibility
+        setLogLevel('Debug');
+
+        let db;
+        let auth;
+        let userId = null;
+        let isAuthReady = false;
+
+        // Mapping for currency codes and symbols based on country selection
+        const countryCurrencyMap = {
+            "USA": { symbol: "$", code: "USD", note: "Provide your starting fee in US Dollars (USD)." },
+            "Eurozone": { symbol: "€", code: "EUR", note: "Provide your starting fee in Euros (EUR)." },
+            "UK": { symbol: "£", code: "GBP", note: "Provide your starting fee in British Pounds (GBP)." },
+            "Canada": { symbol: "$", code: "CAD", note: "Provide your starting fee in Canadian Dollars (CAD)." },
+            "Australia": { symbol: "$", code: "AUD", note: "Provide your starting fee in Australian Dollars (AUD)." },
+            "Japan": { symbol: "¥", code: "JPY", note: "Provide your starting fee in Japanese Yen (JPY)." },
+            "India": { symbol: "₹", code: "INR", note: "Provide your starting fee in Indian Rupees (INR)." },
+            "Other": { symbol: "$", code: "LOCAL", note: "Provide your starting fee in your local currency." }
+        };
+
+        // Function to update the currency symbol and note
+        function updateCurrencyDisplay(countryName) {
+            const { symbol, note } = countryCurrencyMap[countryName] || countryCurrencyMap['USA'];
+            document.getElementById('currencySymbol').textContent = symbol;
+            document.getElementById('currencyNote').textContent = note;
+        }
+
+        // Helper function to display messages
+        function showMessage(message, type = 'success') {
+            const box = document.getElementById('messageBox');
+            box.textContent = message;
+            box.className = 'message-box show';
+            box.style.backgroundColor = type === 'success' ? '#10b981' : '#ef4444';
+            box.style.color = 'white';
+
+            setTimeout(() => {
+                box.classList.remove('show');
+            }, 3000);
+        }
+
+        // 1. Setup Firebase Configuration and Authentication
+        document.addEventListener('DOMContentLoaded', async () => {
+            // Initialize currency display on load (defaulting to USA from HTML select)
+            updateCurrencyDisplay(document.getElementById('country').value);
+            
+            // Add event listener for country change
+            document.getElementById('country').addEventListener('change', (e) => {
+                updateCurrencyDisplay(e.target.value);
+            });
+
+            try {
+                // Get global variables
+                const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+                const firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}');
+                const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+                if (Object.keys(firebaseConfig).length === 0) {
+                    throw new Error("Firebase configuration is missing.");
+                }
+
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+
+                // Authentication Listener
+                onAuthStateChanged(auth, (user) => {
+                    if (user) {
+                        userId = user.uid;
+                        console.log("Firebase Auth State Changed: Logged in. User ID:", userId);
+                    } else {
+                        console.log("Firebase Auth State Changed: Logged out or Anonymous.");
+                    }
+                    isAuthReady = true;
+                    // Re-enable form button if disabled during setup
+                    document.getElementById('submitButton').disabled = false;
+                });
+
+                // Sign in with Custom Token or Anonymously
+                if (initialAuthToken) {
+                    await signInWithCustomToken(auth, initialAuthToken);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+            } catch (error) {
+                console.error("Firebase Initialization or Auth Error:", error);
+                showMessage("Setup failed. Check console for details.", 'error');
+                isAuthReady = true;
+            }
+        });
+
+        // 2. Handle Form Submission
+        document.getElementById('influencerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            if (!isAuthReady || !userId) {
+                showMessage("Authentication not ready. Please wait a moment.", 'error');
+                return;
+            }
+
+            const button = document.getElementById('submitButton');
+            button.disabled = true;
+            button.textContent = 'Saving...';
+            
+            const countryValue = document.getElementById('country').value;
+            const selectedCurrency = countryCurrencyMap[countryValue] || countryCurrencyMap['USA'];
+
+            const leadData = {
+                phone: document.getElementById('phoneNumber').value || 'N/A',
+                channelName: document.getElementById('channelName').value.trim(),
+                platform: document.getElementById('platform').value,
+                followers: parseInt(document.getElementById('followers').value, 10),
+                minimumCharge: parseFloat(document.getElementById('minCharges').value),
+                country: countryValue, 
+                currencyCode: selectedCurrency.code, // Save the standardized currency code
+                submissionDate: new Date().toISOString()
+            };
+
+            const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+            // Path: /artifacts/{appId}/users/{userId}/influencer_leads
+            const collectionPath = `artifacts/${appId}/users/${userId}/influencer_leads`;
+
+            try {
+                const docRef = await addDoc(collection(db, collectionPath), leadData);
+                
+                // Clear the form fields on success
+                document.getElementById('influencerForm').reset();
+                // Reset currency display to default after reset
+                updateCurrencyDisplay(document.getElementById('country').value || 'USA');
+
+
+                showMessage("Lead successfully saved! Document ID: " + docRef.id, 'success');
+                console.log("Document successfully written with ID:", docRef.id);
+
+            } catch (error) {
+                console.error("Error writing document:", error);
+                showMessage("Error saving submission: " + error.message, 'error');
+            } finally {
+                button.disabled = false;
+                button.textContent = 'Submit Lead';
+            }
+        });
+    </script>
+</body>
+</html>
+
